@@ -4,12 +4,14 @@ import { Search, SlidersHorizontal } from 'lucide-react'
 import { db } from '../db'
 import Riga from '../components/Riga'
 import Calendario from '../components/Calendario'
+import MenuMovimento from '../components/MenuMovimento'
 import { usePersone } from '../persone'
 import { euro, parseEuro, etichettaGiorno, ordinaCategorie, usePref } from '../lib'
 
 const VUOTI = { tipo: 'tutti', voce: '', gruppo: '', da: '', a: '', min: '', max: '' }
 
-function Lista({ onModifica }) {
+function Lista({ onModifica, avvisa }) {
+  const [menu, setMenu] = useState(null)
   const mov = useLiveQuery(() => db.movimenti.toArray(), []) ?? []
   const cat = useLiveQuery(() => db.categorie.toArray(), []) ?? []
   const fonti = useLiveQuery(() => db.fonti.toArray(), []) ?? []
@@ -101,22 +103,24 @@ function Lista({ onModifica }) {
             <span>Entrate {euro(somma('entrata'))} · Spese {euro(somma('spesa'))}</span>
             <button className="link mini" onClick={() => setIncludi(!includi)}>{includi ? 'Previste incluse' : 'Previste escluse'}</button>
           </div>
+          <p className="piccolo" style={{ margin: '4px 4px 0' }}>Tieni premuto un movimento per duplicarlo, modificarlo o eliminarlo.</p>
           {gruppi.map(([giorno, righe]) => (
             <section key={giorno}>
               <h3 className="giorno">{etichettaGiorno(giorno)}</h3>
               <ul className="lista">
-                {righe.map((m) => <Riga key={m.id} m={m} voce={voceDi(m)} sotto={voceDi(m)?.nome} onClick={() => onModifica(m)} />)}
+                {righe.map((m) => <Riga key={m.id} m={m} voce={voceDi(m)} sotto={voceDi(m)?.nome} onClick={() => onModifica(m)} onLungo={setMenu} />)}
               </ul>
             </section>
           ))}
           {filtrati.length > limite && <button className="btn largo" style={{ marginTop: 14 }} onClick={() => setLimite(limite + 100)}>Mostra altri ({filtrati.length - limite})</button>}
         </>
       )}
+      {menu && <MenuMovimento m={menu} onChiudi={() => setMenu(null)} onModifica={onModifica} avvisa={avvisa} />}
     </>
   )
 }
 
-export default function Movimenti({ onModifica }) {
+export default function Movimenti({ onModifica, avvisa }) {
   const [vista, setVista] = useState('lista')
   return (
     <>
@@ -124,7 +128,7 @@ export default function Movimenti({ onModifica }) {
         <button className={vista === 'lista' ? 'attiva' : ''} onClick={() => setVista('lista')}>Lista</button>
         <button className={vista === 'calendario' ? 'attiva' : ''} onClick={() => setVista('calendario')}>Calendario</button>
       </div>
-      {vista === 'lista' ? <Lista onModifica={onModifica} /> : <Calendario onModifica={onModifica} />}
+      {vista === 'lista' ? <Lista onModifica={onModifica} avvisa={avvisa} /> : <Calendario onModifica={onModifica} />}
     </>
   )
 }

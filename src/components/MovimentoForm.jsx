@@ -5,6 +5,7 @@ import { db, sincronizzaRicorrenze } from '../db'
 import { controllaBudget } from '../budget'
 import { sincronizzaRimborso, eliminaMovimento } from '../crediti'
 import { usePersone } from '../persone'
+import { chiediTesto } from './Dialogo'
 import { oggi, giorniFa, parseEuro, euro } from '../lib'
 
 // movimento = {} per un nuovo movimento, oppure il movimento da modificare
@@ -13,7 +14,7 @@ export default function MovimentoForm({ movimento, onClose }) {
   const cat = useLiveQuery(() => db.categorie.toArray(), []) ?? []
   const fonti = useLiveQuery(() => db.fonti.toArray(), []) ?? []
   const [tipo, setTipo] = useState(movimento?.tipo ?? 'spesa')
-  const [importo, setImporto] = useState(modifica ? ((movimento.importoOrig ?? movimento.importo) / 100).toFixed(2).replace('.', ',') : '')
+  const [importo, setImporto] = useState(modifica || movimento?.importo ? ((movimento.importoOrig ?? movimento.importo) / 100).toFixed(2).replace('.', ',') : '')
   const [nome, setNome] = useState(movimento?.nome ?? '')
   const [catId, setCatId] = useState(movimento?.categoriaId ?? null)
   const [fonteId, setFonteId] = useState(movimento?.fonteId ?? null)
@@ -35,7 +36,7 @@ export default function MovimentoForm({ movimento, onClose }) {
   // album in valuta estera: l'importo si può digitare nella valuta del viaggio (salvato anche in euro)
   const albumSel = album.find((a) => a.id === +albumId)
   const estera = albumSel?.valuta && albumSel.valuta !== 'EUR' ? albumSel : null
-  const [valutaScelta, setValutaScelta] = useState(modifica ? (movimento.importoOrig ? 'estera' : 'eur') : null)
+  const [valutaScelta, setValutaScelta] = useState(modifica || movimento?.importo ? (movimento.importoOrig ? 'estera' : 'eur') : null)
   const inEstera = !!estera && (valutaScelta ?? 'estera') === 'estera'
   const cambiaData = (d) => { setData(d); if (!toccato) setPrevisto(d > oggi()) } // data futura = prevista
   const [errore, setErrore] = useState('')
@@ -62,7 +63,7 @@ export default function MovimentoForm({ movimento, onClose }) {
       <select value={valore} onChange={(e) => cambia(e.target.value)}>
         <option value="">Scegli…</option>{ordP.map((p) => <option key={p.id} value={p.id}>{p.icona ?? '🙂'} {p.nome}</option>)}
       </select>
-      <button type="button" className="piu" aria-label="Nuova persona" onClick={async () => { const n = prompt('Nome della persona?')?.trim(); if (n) cambia(String(await db.persone.add({ nome: n, icona: '🙂' }))) }}>＋</button>
+      <button type="button" className="piu" aria-label="Nuova persona" onClick={async () => { const n = (await chiediTesto('Nuova persona', { etichetta: 'Nome', conferma: 'Aggiungi' }))?.trim(); if (n) cambia(String(await db.persone.add({ nome: n, icona: '🙂' }))) }}>＋</button>
     </span>
   )
   async function salva() {
@@ -158,7 +159,7 @@ export default function MovimentoForm({ movimento, onClose }) {
               <select value={gruppoId} onChange={(e) => setGruppoId(e.target.value)}>
                 <option value="">Nessuno</option>{gruppi.map((g) => <option key={g.id} value={g.id}>{g.icona ?? '👥'} {g.nome}</option>)}
               </select>
-              <button type="button" className="piu" aria-label="Nuovo gruppo" onClick={async () => { const n = prompt('Nome del nuovo gruppo?')?.trim(); if (n) setGruppoId(String(await db.gruppi.add({ nome: n, persone: [], icona: '👥' }))) }}>＋</button>
+              <button type="button" className="piu" aria-label="Nuovo gruppo" onClick={async () => { const n = (await chiediTesto('Nuovo gruppo', { etichetta: 'Nome del gruppo', conferma: 'Crea' }))?.trim(); if (n) setGruppoId(String(await db.gruppi.add({ nome: n, persone: [], icona: '👥' }))) }}>＋</button>
             </span>
           </div>
         )}

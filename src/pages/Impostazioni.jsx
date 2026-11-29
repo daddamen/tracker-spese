@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { db, datiDiProva, cancellaTutto } from '../db'
 import GestioneVoci from './GestioneVoci'
 import SicurezzaPIN from '../components/SicurezzaPIN'
+import { chiediConferma } from '../components/Dialogo'
 import Installa from '../components/Installa'
 import Ricorrenze from './Ricorrenze'
 import Persone from './Persone'
@@ -50,7 +51,7 @@ export default function Impostazioni({ apri }) {
         <div className="azioni">
           <button className="btn" onClick={async () => { await datiDiProva(); fatto('Dati di prova aggiunti') }}>Aggiungi dati di prova</button>
           <button className="btn pericolo" onClick={async () => {
-            if (confirm('Cancellare tutti i movimenti? L\'operazione non si può annullare.')) { await cancellaTutto(); fatto('Movimenti cancellati') }
+            if (await chiediConferma('Cancellare tutti i movimenti?', "L'operazione non si può annullare.", { conferma: 'Cancella tutto', pericolo: true })) { await cancellaTutto(); fatto('Movimenti cancellati') }
           }}>Cancella tutti i movimenti</button>
         </div>
         {msg && <p className="ok" role="status">{msg}</p>}

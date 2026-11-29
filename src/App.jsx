@@ -16,6 +16,7 @@ import MovimentoForm from './components/MovimentoForm'
 import { db, sincronizzaRicorrenze } from './db'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { DatiPersone } from './persone'
+import { DialogoHost } from './components/Dialogo'
 import Crediti from './pages/Crediti'
 import { useOggi } from './lib'
 
@@ -63,6 +64,7 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', f)
   }, [])
   const vaiTab = (t) => { setTab(t); setSub(null) }
+  const avvisa = (t) => { setAvviso(t); setTimeout(() => setAvviso(''), 3000) }
   const sy = useSync()
   const persone = useLiveQuery(() => db.persone.toArray(), []) ?? []
   const gruppi = useLiveQuery(() => db.gruppi.toArray(), []) ?? []
@@ -102,7 +104,7 @@ export default function App() {
           <div className="titolo"><h1>{sub === 'budget' ? 'Budget' : sub === 'backup' ? 'Backup' : sub === 'sync' ? 'Sincronizzazione' : sub === 'crediti' ? 'Crediti' : corrente.nome}</h1>{sy.fase !== 'spento' && <button className="sync-btn" onClick={() => setSub('sync')} aria-label="Sincronizzazione">{{ ok: '☁️', sincronizzo: '🔄', offline: '📴', conflitto: '⚠️', errore: '⚠️' }[sy.fase]}</button>}</div>
           <button className="icona-btn solo-mobile" onClick={() => vaiTab('impostazioni')} aria-label="Impostazioni"><Settings size={22} /></button>
         </header>
-        <main className="main"><Suspense fallback={<p className="piccolo centro" style={{ padding: 40 }}>Carico…</p>}>{sub === 'budget' ? <Budget onIndietro={() => setSub(null)} /> : sub === 'backup' ? <Backup onIndietro={() => setSub(null)} /> : sub === 'sync' ? <Sincronizzazione onIndietro={() => setSub(null)} /> : sub === 'crediti' ? <Crediti onIndietro={() => setSub(null)} onModifica={setForm} /> : corrente.el({ onModifica: setForm, vai: vaiTab, apri: setSub })}</Suspense></main>
+        <main className="main"><Suspense fallback={<p className="piccolo centro" style={{ padding: 40 }}>Carico…</p>}>{sub === 'budget' ? <Budget onIndietro={() => setSub(null)} /> : sub === 'backup' ? <Backup onIndietro={() => setSub(null)} /> : sub === 'sync' ? <Sincronizzazione onIndietro={() => setSub(null)} /> : sub === 'crediti' ? <Crediti onIndietro={() => setSub(null)} onModifica={setForm} /> : corrente.el({ onModifica: setForm, vai: vaiTab, apri: setSub, avvisa })}</Suspense></main>
       </div>
 
       <nav className="tabbar">
@@ -113,6 +115,7 @@ export default function App() {
 
       {form && <MovimentoForm key={form.id ?? 'nuovo'} movimento={form} onClose={(msg) => { setForm(null); if (typeof msg === 'string') { setAvviso(msg); setTimeout(() => setAvviso(''), 6000) } }} />}
       {avviso && <div className="toast" role="status">{avviso}</div>}
+      <DialogoHost />
     </div>
     {bloccata && <Blocco onSblocca={() => setBloccata(false)} />}
     </DatiPersone.Provider>

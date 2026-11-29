@@ -274,3 +274,21 @@ input,select,textarea{font-size:16px}
 .cred{display:flex;align-items:center;gap:8px;padding-right:8px}
 .cred .riga{flex:1}
 .cred .btn{padding:8px 12px;min-height:0;font-size:.85rem}
+
+/* ---- finestre interne, menu, niente zoom / scorrimento orizzontale ---- */
+html,body{overflow-x:hidden;max-width:100%;overscroll-behavior-x:none}
+body{position:relative;width:100%}
+.app,.colonna,.main{overflow-x:clip}
+*{touch-action:pan-y}
+.riga{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.velo.dialogo{z-index:60;align-items:center;padding:20px}
+.foglio.dialogo-box{border-radius:22px;max-width:380px;gap:12px}
+.dialogo-box h2{margin:0}
+.dialogo-box input{font:inherit;font-size:16px;color:var(--txt);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:12px;width:100%;min-width:0}
+.dialogo-box input:focus{outline:0;border-color:var(--acc)}
+.dialogo-azioni{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.foglio.menu{gap:0}
+.foglio.menu .foglio-testa{margin-bottom:8px}
+.menu-voce{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 4px;font-size:1.05rem;font-weight:600;border-top:1px solid var(--line)}
+.menu-voce span{font-size:1.3rem;width:28px;text-align:center}
+.menu-voce.pericolo{color:var(--ko)}

@@ -1,7 +1,12 @@
+import { useRef } from 'react'
 import { euro, dataBreve, fmtValuta } from '../lib'
 import { usePersone } from '../persone'
 
-export default function Riga({ m, voce, sotto, onClick }) {
+export default function Riga({ m, voce, sotto, onClick, onLungo }) {
+  const timer = useRef(null), lungo = useRef(false)
+  const inizia = () => { if (!onLungo) return; lungo.current = false; timer.current = setTimeout(() => { lungo.current = true; navigator.vibrate?.(15); onLungo(m) }, 450) }
+  const annulla = () => clearTimeout(timer.current)
+  const clic = () => { if (lungo.current) { lungo.current = false; return } onClick?.() }
   const { persone, gruppi } = usePersone()
   const prevista = m.stato === 'previsto'
   const nomeP = (id) => persone.find((p) => p.id === id)?.nome
@@ -12,7 +17,8 @@ export default function Riga({ m, voce, sotto, onClick }) {
   ].filter(Boolean)
   return (
     <li>
-      <button className={`riga ${prevista ? 'prevista' : ''}`} onClick={onClick}>
+      <button className={`riga ${prevista ? 'prevista' : ''}`} onClick={clic} onPointerDown={inizia} onPointerUp={annulla} onPointerLeave={annulla} onPointerCancel={annulla}
+        onContextMenu={onLungo ? (e) => { e.preventDefault(); annulla(); if (!lungo.current) onLungo(m) } : undefined}>
         <span className="pallino" style={{ background: (voce?.colore ?? '#64748b') + '26' }}>{voce?.icona ?? '💰'}</span>
         <span className="testo">
           <b>{m.nome}{prevista && <em className="badge-prev">Prevista</em>}</b>
