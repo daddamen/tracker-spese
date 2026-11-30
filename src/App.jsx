@@ -68,6 +68,7 @@ export default function App() {
   const sy = useSync()
   const persone = useLiveQuery(() => db.persone.toArray(), []) ?? []
   const gruppi = useLiveQuery(() => db.gruppi.toArray(), []) ?? []
+  const societa = useLiveQuery(() => db.societa.toArray(), []) ?? []
   const ag = useAggiornamento()
   useEffect(() => { avviaAggiornamenti() }, [])
   useEffect(() => {
@@ -85,7 +86,7 @@ export default function App() {
   )
 
   return (
-    <DatiPersone.Provider value={{ persone, gruppi }}>
+    <DatiPersone.Provider value={{ persone, gruppi, societa }}>
     <div className="app" inert={bloccata ? '' : undefined}>
       <aside className="side">
         <div className="marchio"><Wallet size={22} /> Tracker Spese</div>

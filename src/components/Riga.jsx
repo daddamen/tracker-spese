@@ -7,12 +7,14 @@ export default function Riga({ m, voce, sotto, onClick, onLungo }) {
   const inizia = () => { if (!onLungo) return; lungo.current = false; timer.current = setTimeout(() => { lungo.current = true; navigator.vibrate?.(15); onLungo(m) }, 450) }
   const annulla = () => clearTimeout(timer.current)
   const clic = () => { if (lungo.current) { lungo.current = false; return } onClick?.() }
-  const { persone, gruppi } = usePersone()
+  const { persone, gruppi, societa } = usePersone()
   const prevista = m.stato === 'previsto'
   const nomeP = (id) => persone.find((p) => p.id === id)?.nome
   const tag = [
     m.credito && (m.saldato ? `✅ restituito il ${dataBreve(m.dataSaldo)}` : `💸 credito${nomeP(m.debitore) ? ' · ' + nomeP(m.debitore) : ''}`),
     m.pagataDa && `pagata da ${nomeP(m.pagataDa) ?? 'altri'}`,
+    m.daPersona && `da ${persone.find((p) => p.id === m.daPersona)?.nome ?? '—'}`,
+    m.daSocieta && `da ${societa.find((x) => x.id === m.daSocieta)?.nome ?? '—'}`,
     m.gruppoId && (() => { const g = gruppi.find((x) => x.id === m.gruppoId); return `${g?.icona ?? '👥'} ${g?.nome ?? ''}` })()
   ].filter(Boolean)
   return (

@@ -20,7 +20,7 @@ export default function MovimentoForm({ movimento, onClose }) {
   const [fonteId, setFonteId] = useState(movimento?.fonteId ?? null)
   const [data, setData] = useState(movimento?.data ?? oggi()) // di default: oggi
   const [nota, setNota] = useState(movimento?.nota ?? '')
-  const { persone, gruppi } = usePersone()
+  const { persone, gruppi, societa } = usePersone()
   const [gruppoId, setGruppoId] = useState(movimento?.gruppoId ?? '')
   const [pagataOn, setPagataOn] = useState(!!movimento?.pagataDa)
   const [pagataDa, setPagataDa] = useState(movimento?.pagataDa ?? '')
@@ -28,6 +28,7 @@ export default function MovimentoForm({ movimento, onClose }) {
   const [debitore, setDebitore] = useState(movimento?.debitore ?? '')
   const [saldato, setSaldato] = useState(!!movimento?.saldato)
   const [dataSaldo, setDataSaldo] = useState(movimento?.dataSaldo ?? oggi())
+  const [origine, setOrigine] = useState(movimento?.daPersona ? 'p' + movimento.daPersona : movimento?.daSocieta ? 's' + movimento.daSocieta : '')
   const album = useLiveQuery(() => db.album.toArray(), []) ?? []
   const [albumId, setAlbumId] = useState(movimento?.albumId ?? '')
   const [previsto, setPrevisto] = useState(movimento?.stato === 'previsto' || (!modifica && !!movimento?.data && movimento.data > oggi()))
@@ -87,6 +88,8 @@ export default function MovimentoForm({ movimento, onClose }) {
       saldato: spesa && creditoOn && saldato ? true : undefined,
       dataSaldo: spesa && creditoOn && saldato ? dataSaldo : undefined,
       rimborsoDi: movimento?.rimborsoDi,
+      daPersona: !spesa && origine[0] === 'p' ? +origine.slice(1) : undefined,
+      daSocieta: !spesa && origine[0] === 's' ? +origine.slice(1) : undefined,
       stato: previsto ? 'previsto' : 'effettuato',
       ricorrenzaId: movimento?.ricorrenzaId
     }
@@ -153,6 +156,19 @@ export default function MovimentoForm({ movimento, onClose }) {
         <label className="campo">Nome (facoltativo)
           <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder={spesa ? "Es. Pranzo con amici" : 'Es. Stipendio di novembre'} />
         </label>
+        {!spesa && (
+          <div className="campo">Da chi arriva (facoltativo)
+            <span className="riga-sel">
+              <select value={origine} onChange={(e) => setOrigine(e.target.value)}>
+                <option value="">Nessuno</option>
+                {persone.length > 0 && <optgroup label="Persone">{persone.map((p) => <option key={'p' + p.id} value={'p' + p.id}>{p.icona ?? '🙂'} {p.nome}</option>)}</optgroup>}
+                {societa.length > 0 && <optgroup label="Società e altro">{societa.map((x) => <option key={'s' + x.id} value={'s' + x.id}>{x.icona ?? '🏢'} {x.nome}</option>)}</optgroup>}
+              </select>
+              <button type="button" className="piu" aria-label="Nuova persona" onClick={async () => { const n = (await chiediTesto('Nuova persona', { etichetta: 'Nome', conferma: 'Aggiungi' }))?.trim(); if (n) setOrigine('p' + (await db.persone.add({ nome: n, icona: '🙂' }))) }}>🙂＋</button>
+              <button type="button" className="piu" aria-label="Nuova società" onClick={async () => { const n = (await chiediTesto('Nuova società', { etichetta: 'Nome (azienda, ente…)', conferma: 'Aggiungi' }))?.trim(); if (n) setOrigine('s' + (await db.societa.add({ nome: n, icona: '🏢' }))) }}>🏢＋</button>
+            </span>
+          </div>
+        )}
         {spesa && (
           <div className="campo">Gruppo (facoltativo)
             <span className="riga-sel">

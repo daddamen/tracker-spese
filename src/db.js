@@ -35,6 +35,8 @@ db.version(4).stores({
   impostazioni: 'chiave'
 })
 
+db.version(5).stores({ societa: '++id' })
+
 db.on('populate', (tx) => {
   tx.table('categorie').bulkAdd([
     { nome: 'Cibo fuori', colore: '#f97316', icona: '🍔' },

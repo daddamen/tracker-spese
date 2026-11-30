@@ -1,7 +1,7 @@
 import { db } from './db'
 import { isoData, parseEuro } from './lib'
 
-const TABELLE = ['movimenti', 'categorie', 'fonti', 'album', 'ricorrenze', 'budget', 'obiettivi', 'persone', 'gruppi']
+const TABELLE = ['movimenti', 'categorie', 'fonti', 'album', 'ricorrenze', 'budget', 'obiettivi', 'persone', 'gruppi', 'societa']
 const VERSIONE = 1
 
 export async function creaBackup(conImpostazioni = false) {

@@ -35,7 +35,7 @@ export default function Impostazioni({ apri }) {
         <button className="btn riga-btn" onClick={() => setVista('categorie')}>Categorie di spesa <ChevronRight size={18} /></button>
         <button className="btn riga-btn" onClick={() => setVista('fonti')}>Fonti di entrata <ChevronRight size={18} /></button>
         <button className="btn riga-btn" onClick={() => setVista('ricorrenze')}>Movimenti ricorrenti <ChevronRight size={18} /></button>
-        <button className="btn riga-btn" onClick={() => setVista('persone')}>Persone e gruppi <ChevronRight size={18} /></button>
+        <button className="btn riga-btn" onClick={() => setVista('persone')}>Persone, gruppi e società <ChevronRight size={18} /></button>
         <button className="btn riga-btn" onClick={() => apri?.('budget')}>Budget e obiettivi <ChevronRight size={18} /></button>
       </section>
 

@@ -292,3 +292,10 @@ body{position:relative;width:100%}
 .menu-voce{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 4px;font-size:1.05rem;font-weight:600;border-top:1px solid var(--line)}
 .menu-voce span{font-size:1.3rem;width:28px;text-align:center}
 .menu-voce.pericolo{color:var(--ko)}
+
+/* ---- niente scorrimento orizzontale nelle finestre ---- */
+.foglio,.scheda,.campo,.altro{grid-template-columns:minmax(0,1fr)}
+.foglio>*,.scheda>*{min-width:0}
+.foglio{overflow-x:hidden}
+.velo{overflow:hidden}
+.piu{width:auto;min-width:46px;padding:0 8px}

@@ -4,6 +4,7 @@ import { ChevronLeft, Plus, X } from 'lucide-react'
 import { db } from '../db'
 
 const EMOJI_P = ['🙂', '😎', '👩', '👨', '🧒', '👵', '👴', '🐱', '🐶', '⭐', '❤️', '💼', '🎓', '🏠', '⚽', '🍕', '🎮', '✈️', '🎉', '👥', '👨‍👩‍👧', '🏫', '🍻', '🏖️']
+const NOMI = { persone: ['Nuova persona', 'Modifica persona'], gruppi: ['Nuovo gruppo', 'Modifica gruppo'], societa: ['Nuova società', 'Modifica società'] }
 const ultimo = (s) => { const g = [...new Intl.Segmenter('it', { granularity: 'grapheme' }).segment(s)]; return g.length ? g[g.length - 1].segment : '' }
 
 function Scheda({ titolo, onClose, children }) {
@@ -26,7 +27,7 @@ function Modulo({ tipo, voce, persone, onClose }) {
   const gruppo = tipo === 'gruppi', modifica = !!voce.id
   const [nome, setNome] = useState(voce.nome ?? '')
   const [membri, setMembri] = useState(voce.persone ?? [])
-  const [icona, setIcona] = useState(voce.icona ?? (gruppo ? '👥' : '🙂'))
+  const [icona, setIcona] = useState(voce.icona ?? (gruppo ? '👥' : tipo === 'societa' ? '🏢' : '🙂'))
   const [errore, setErrore] = useState('')
   const [conferma, setConferma] = useState(false)
   async function salva() {
@@ -36,10 +37,11 @@ function Modulo({ tipo, voce, persone, onClose }) {
     onClose()
   }
   async function elimina() {
-    await db.transaction('rw', db.movimenti, db.persone, db.gruppi, async () => {
+    await db.transaction('rw', db.movimenti, db.persone, db.gruppi, db.societa, async () => {
       if (gruppo) await db.movimenti.filter((m) => m.gruppoId === voce.id).modify((m) => { delete m.gruppoId })
+      else if (tipo === 'societa') await db.movimenti.filter((m) => m.daSocieta === voce.id).modify((m) => { delete m.daSocieta })
       else {
-        await db.movimenti.filter((m) => m.pagataDa === voce.id || m.debitore === voce.id).modify((m) => { if (m.pagataDa === voce.id) delete m.pagataDa; if (m.debitore === voce.id) delete m.debitore })
+        await db.movimenti.filter((m) => m.pagataDa === voce.id || m.debitore === voce.id || m.daPersona === voce.id).modify((m) => { if (m.daPersona === voce.id) delete m.daPersona; if (m.pagataDa === voce.id) delete m.pagataDa; if (m.debitore === voce.id) delete m.debitore })
         await db.gruppi.toCollection().modify((g) => { g.persone = (g.persone ?? []).filter((x) => x !== voce.id) })
       }
       await db[tipo].delete(voce.id)
@@ -47,8 +49,8 @@ function Modulo({ tipo, voce, persone, onClose }) {
     onClose()
   }
   return (
-    <Scheda titolo={`${modifica ? 'Modifica' : 'Nuovo'} ${gruppo ? 'gruppo' : 'persona'}`} onClose={onClose}>
-      <label className="campo">Nome<input autoFocus value={nome} onChange={(e) => { setNome(e.target.value); setErrore('') }} placeholder={gruppo ? 'Es. Uni' : 'Es. Marco'} /></label>
+    <Scheda titolo={NOMI[tipo][modifica ? 1 : 0]} onClose={onClose}>
+      <label className="campo">Nome<input autoFocus value={nome} onChange={(e) => { setNome(e.target.value); setErrore('') }} placeholder={gruppo ? 'Es. Uni' : tipo === 'societa' ? 'Es. Acme S.r.l.' : 'Es. Marco'} /></label>
       <div className="campo">Icona
         <div className="scelte">{EMOJI_P.map((e) => <button key={e} className="emo" aria-pressed={icona === e} onClick={() => setIcona(e)}>{e}</button>)}</div>
         <input value="" placeholder="…oppure scrivi/incolla un emoji qui" onChange={(e) => setIcona(ultimo(e.target.value) || icona)} />
@@ -65,7 +67,7 @@ function Modulo({ tipo, voce, persone, onClose }) {
       {errore && <p className="errore" role="alert">{errore}</p>}
       <button className="btn primario" onClick={salva}>Salva</button>
       {modifica && (conferma
-        ? <div className="campo"><small>{gruppo ? 'Le spese restano, senza gruppo.' : 'Le spese restano, senza questa persona.'}</small><button className="btn pericolo" onClick={elimina}>Sì, elimina</button></div>
+        ? <div className="campo"><small>{gruppo ? 'Le spese restano, senza gruppo.' : tipo === 'societa' ? 'Le entrate restano, senza questa società.' : 'I movimenti restano, senza questa persona.'}</small><button className="btn pericolo" onClick={elimina}>Sì, elimina</button></div>
         : <button className="link pericolo" onClick={() => setConferma(true)}>Elimina</button>)}
     </Scheda>
   )
@@ -74,6 +76,7 @@ function Modulo({ tipo, voce, persone, onClose }) {
 export default function Persone({ onIndietro }) {
   const persone = useLiveQuery(() => db.persone.toArray(), []) ?? []
   const gruppi = useLiveQuery(() => db.gruppi.toArray(), []) ?? []
+  const societa = useLiveQuery(() => db.societa.toArray(), []) ?? []
   const [ed, setEd] = useState(null)
   const riga = (tipo, v, icona, sotto) => (
     <li key={v.id}><button className="riga" onClick={() => setEd({ tipo, voce: v })}>
@@ -87,6 +90,9 @@ export default function Persone({ onIndietro }) {
       <h2 className="sezione">Persone</h2>
       <button className="btn primario largo" onClick={() => setEd({ tipo: 'persone', voce: {} })}><Plus size={18} /> Nuova persona</button>
       {persone.length > 0 && <ul className="lista" style={{ marginTop: 12 }}>{persone.map((p) => riga('persone', p, p.icona ?? '🙂'))}</ul>}
+      <h2 className="sezione">Società e altro</h2>
+      <button className="btn primario largo" onClick={() => setEd({ tipo: 'societa', voce: {} })}><Plus size={18} /> Nuova società</button>
+      {societa.length > 0 && <ul className="lista" style={{ marginTop: 12 }}>{societa.map((x) => riga('societa', x, x.icona ?? '🏢'))}</ul>}
       <h2 className="sezione">Gruppi</h2>
       <button className="btn primario largo" onClick={() => setEd({ tipo: 'gruppi', voce: {} })}><Plus size={18} /> Nuovo gruppo</button>
       {gruppi.length > 0 && <ul className="lista" style={{ marginTop: 12 }}>
