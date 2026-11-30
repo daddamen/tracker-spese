@@ -28,7 +28,7 @@ export default function MovimentoForm({ movimento, onClose }) {
   const [debitore, setDebitore] = useState(movimento?.debitore ?? '')
   const [saldato, setSaldato] = useState(!!movimento?.saldato)
   const [dataSaldo, setDataSaldo] = useState(movimento?.dataSaldo ?? oggi())
-  const [origine, setOrigine] = useState(movimento?.daPersona ? 'p' + movimento.daPersona : movimento?.daSocieta ? 's' + movimento.daSocieta : '')
+  const [origine, setOrigine] = useState(movimento?.daPersona ? 'p' + movimento.daPersona : movimento?.daSocieta ? 's' + movimento.daSocieta : movimento?.daGruppo ? 'g' + movimento.daGruppo : '')
   const album = useLiveQuery(() => db.album.toArray(), []) ?? []
   const [albumId, setAlbumId] = useState(movimento?.albumId ?? '')
   const [previsto, setPrevisto] = useState(movimento?.stato === 'previsto' || (!modifica && !!movimento?.data && movimento.data > oggi()))
@@ -90,6 +90,7 @@ export default function MovimentoForm({ movimento, onClose }) {
       rimborsoDi: movimento?.rimborsoDi,
       daPersona: !spesa && origine[0] === 'p' ? +origine.slice(1) : undefined,
       daSocieta: !spesa && origine[0] === 's' ? +origine.slice(1) : undefined,
+      daGruppo: !spesa && origine[0] === 'g' ? +origine.slice(1) : undefined,
       stato: previsto ? 'previsto' : 'effettuato',
       ricorrenzaId: movimento?.ricorrenzaId
     }
@@ -163,9 +164,11 @@ export default function MovimentoForm({ movimento, onClose }) {
                 <option value="">Nessuno</option>
                 {persone.length > 0 && <optgroup label="Persone">{persone.map((p) => <option key={'p' + p.id} value={'p' + p.id}>{p.icona ?? '🙂'} {p.nome}</option>)}</optgroup>}
                 {societa.length > 0 && <optgroup label="Società e altro">{societa.map((x) => <option key={'s' + x.id} value={'s' + x.id}>{x.icona ?? '🏢'} {x.nome}</option>)}</optgroup>}
+                {gruppi.length > 0 && <optgroup label="Gruppi">{gruppi.map((g) => <option key={'g' + g.id} value={'g' + g.id}>{g.icona ?? '👥'} {g.nome}</option>)}</optgroup>}
               </select>
               <button type="button" className="piu" aria-label="Nuova persona" onClick={async () => { const n = (await chiediTesto('Nuova persona', { etichetta: 'Nome', conferma: 'Aggiungi' }))?.trim(); if (n) setOrigine('p' + (await db.persone.add({ nome: n, icona: '🙂' }))) }}>🙂＋</button>
               <button type="button" className="piu" aria-label="Nuova società" onClick={async () => { const n = (await chiediTesto('Nuova società', { etichetta: 'Nome (azienda, ente…)', conferma: 'Aggiungi' }))?.trim(); if (n) setOrigine('s' + (await db.societa.add({ nome: n, icona: '🏢' }))) }}>🏢＋</button>
+              <button type="button" className="piu" aria-label="Nuovo gruppo" onClick={async () => { const n = (await chiediTesto('Nuovo gruppo', { etichetta: 'Nome del gruppo', conferma: 'Crea' }))?.trim(); if (n) setOrigine('g' + (await db.gruppi.add({ nome: n, persone: [], icona: '👥' }))) }}>👥＋</button>
             </span>
           </div>
         )}

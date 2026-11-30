@@ -38,7 +38,7 @@ function Modulo({ tipo, voce, persone, onClose }) {
   }
   async function elimina() {
     await db.transaction('rw', db.movimenti, db.persone, db.gruppi, db.societa, async () => {
-      if (gruppo) await db.movimenti.filter((m) => m.gruppoId === voce.id).modify((m) => { delete m.gruppoId })
+      if (gruppo) await db.movimenti.filter((m) => m.gruppoId === voce.id || m.daGruppo === voce.id).modify((m) => { if (m.gruppoId === voce.id) delete m.gruppoId; if (m.daGruppo === voce.id) delete m.daGruppo })
       else if (tipo === 'societa') await db.movimenti.filter((m) => m.daSocieta === voce.id).modify((m) => { delete m.daSocieta })
       else {
         await db.movimenti.filter((m) => m.pagataDa === voce.id || m.debitore === voce.id || m.daPersona === voce.id).modify((m) => { if (m.daPersona === voce.id) delete m.daPersona; if (m.pagataDa === voce.id) delete m.pagataDa; if (m.debitore === voce.id) delete m.debitore })

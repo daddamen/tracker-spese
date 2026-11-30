@@ -15,6 +15,7 @@ export default function Riga({ m, voce, sotto, onClick, onLungo }) {
     m.pagataDa && `pagata da ${nomeP(m.pagataDa) ?? 'altri'}`,
     m.daPersona && `da ${persone.find((p) => p.id === m.daPersona)?.nome ?? '—'}`,
     m.daSocieta && `da ${societa.find((x) => x.id === m.daSocieta)?.nome ?? '—'}`,
+    m.daGruppo && `da ${gruppi.find((g) => g.id === m.daGruppo)?.nome ?? '—'}`,
     m.gruppoId && (() => { const g = gruppi.find((x) => x.id === m.gruppoId); return `${g?.icona ?? '👥'} ${g?.nome ?? ''}` })()
   ].filter(Boolean)
   return (
