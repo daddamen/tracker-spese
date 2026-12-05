@@ -197,14 +197,15 @@ export default function MovimentoForm({ movimento, onClose }) {
         )}
         {movimento?.rimborsoDi && <small className="piccolo">↩️ Rimborso collegato a una spesa: per annullarlo modifica la spesa originale (togli "Restituito").</small>}
         {movimento?.ricorrenzaId && <small className="piccolo">🔁 Movimento ricorrente: le modifiche valgono solo per questa occorrenza.</small>}
-        {album.length > 0 && (
-          <label className="campo">Album (facoltativo)
+        <div className="campo">Album (facoltativo)
+          <span className="riga-sel">
             <select value={albumId} onChange={(e) => { setAlbumId(e.target.value); setValutaScelta(null) }}>
               <option value="">Nessuno</option>
-              {album.map((a) => <option key={a.id} value={a.id}>🧳 {a.nome}</option>)}
+              {album.filter((a) => !a.chiuso || String(a.id) === String(albumId)).map((a) => <option key={a.id} value={a.id}>{a.chiuso ? '🔒' : '🧳'} {a.nome}</option>)}
             </select>
-          </label>
-        )}
+            <button type="button" className="piu" aria-label="Nuovo album" onClick={async () => { const n = (await chiediTesto('Nuovo album', { etichetta: 'Es. Vacanza Spagna 2026', conferma: 'Crea' }))?.trim(); if (n) { setAlbumId(String(await db.album.add({ nome: n }))); setValutaScelta(null) } }}>＋</button>
+          </span>
+        </div>
         {spesa && (
           <details className="altro" open={!!(movimento?.pagataDa || movimento?.credito)}>
             <summary>Pagata da altri o credito</summary>

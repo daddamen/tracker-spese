@@ -6,6 +6,13 @@ import { db } from '../db'
 import Riga from '../components/Riga'
 import { euro, parseEuro, dataBreve, intervallo, VALUTE, fmtValuta } from '../lib'
 
+const periodoAlbum = (a, movs) => {
+  const d = movs.map((m) => m.data).sort()
+  if (!d.length) return a.chiuso ? 'Nessuna spesa' : 'Nessuna spesa ancora'
+  const p = d[0], u = d[d.length - 1]
+  if (a.chiuso) return p === u ? `${dataBreve(p)} ${p.slice(0, 4)}` : intervallo(p, u)
+  return `Dal ${dataBreve(p)} ${p.slice(0, 4)} · in corso`
+}
 const somma = (lista, tipo) => lista.filter((m) => m.tipo === tipo).reduce((s, m) => s + m.importo, 0)
 
 function Budget({ speso, budget }) {
@@ -25,7 +32,23 @@ export default function Album({ onModifica }) {
   const [sel, setSel] = useState(null)
   const [form, setForm] = useState(null)
   const corrente = album.find((a) => a.id === sel)
-  const ordinati = [...album].sort((a, b) => (b.dataInizio ?? '').localeCompare(a.dataInizio ?? '') || b.id - a.id)
+  const ordinati = [...album].sort((a, b) => b.id - a.id)
+  const aperti = ordinati.filter((a) => !a.chiuso), chiusi = ordinati.filter((a) => a.chiuso)
+
+  const carta = (a) => {
+    const mm = mov.filter((m) => m.albumId === a.id)
+    const speso = somma(mm, 'spesa')
+    return (
+      <button key={a.id} className="album-card" onClick={() => setSel(a.id)}>
+        <span className="album-riga">
+          <span className="pallino" style={{ background: 'var(--soft)' }}>{a.chiuso ? '🔒' : '🧳'}</span>
+          <span className="testo"><b>{a.nome}</b><small>{periodoAlbum(a, mm)}</small></span>
+          <span className="importo spesa">{euro(speso)}</span>
+        </span>
+        <Budget speso={speso} budget={a.budget} />
+      </button>
+    )
+  }
 
   return (
     <>
@@ -38,19 +61,13 @@ export default function Album({ onModifica }) {
             {ordinati.length === 0 && (
               <div className="vuoto grande"><h2>Nessun album</h2><p>Crea un album per una vacanza o un evento e raccogli lì tutte le sue spese.</p></div>
             )}
-            {ordinati.map((a) => {
-              const speso = somma(mov.filter((m) => m.albumId === a.id), 'spesa')
-              return (
-                <button key={a.id} className="album-card" onClick={() => setSel(a.id)}>
-                  <span className="album-riga">
-                    <span className="pallino" style={{ background: 'var(--soft)' }}>🧳</span>
-                    <span className="testo"><b>{a.nome}</b><small>{intervallo(a.dataInizio, a.dataFine) || 'Senza date'}</small></span>
-                    <span className="importo spesa">{euro(speso)}</span>
-                  </span>
-                  <Budget speso={speso} budget={a.budget} />
-                </button>
-              )
-            })}
+            {aperti.map(carta)}
+            {chiusi.length > 0 && (
+              <>
+                <h3 className="giorno">🔒 Album chiusi</h3>
+                {chiusi.map(carta)}
+              </>
+            )}
           </div>
         </>
       )}
@@ -81,9 +98,14 @@ function Dettaglio({ album, mov, onIndietro, onModifica, onEdit }) {
     <>
       <button className="link indietro" onClick={onIndietro}><ChevronLeft size={18} /> Tutti gli album</button>
       <div className="testata-album">
-        <div className="testo"><h2>{album.nome}</h2><small className="piccolo">{intervallo(album.dataInizio, album.dataFine) || 'Senza date'}</small></div>
+        <div className="testo"><h2>{album.nome}</h2><small className="piccolo">{periodoAlbum(album, mov)}</small></div>
         <button className="icona-btn" onClick={onEdit} aria-label="Modifica album"><Pencil size={20} /></button>
       </div>
+
+      <label className="interruttore" style={{ marginTop: 14 }}>
+        <span><b>{album.chiuso ? '🔒 Album chiuso' : 'Chiudi album'}</b><small>{album.chiuso ? 'Non si possono aggiungere spese. Spegni per riaprirlo.' : 'Quando sei sicuro di non aggiungere altre spese'}</small></span>
+        <input type="checkbox" checked={!!album.chiuso} onChange={(e) => db.album.update(album.id, { chiuso: e.target.checked })} />
+      </label>
 
       <section className="saldo" style={{ marginTop: 14 }}>
         <span>Speso in questo album</span>
@@ -95,7 +117,7 @@ function Dettaglio({ album, mov, onIndietro, onModifica, onEdit }) {
         {entrate > 0 && <span className="bud-testo" style={{ marginTop: 8 }}>Entrate collegate: {euro(entrate)}</span>}
       </section>
 
-      <button className="btn primario largo" style={{ marginTop: 14 }} onClick={() => onModifica({ albumId: album.id })}><Plus size={18} /> Aggiungi spesa a questo album</button>
+      {!album.chiuso && <button className="btn primario largo" style={{ marginTop: 14 }} onClick={() => onModifica({ albumId: album.id })}><Plus size={18} /> Aggiungi spesa a questo album</button>}
 
       {dati.length > 0 && (
         <>
@@ -140,8 +162,6 @@ function Dettaglio({ album, mov, onIndietro, onModifica, onEdit }) {
 function AlbumForm({ album, onClose }) {
   const modifica = !!album.id
   const [nome, setNome] = useState(album.nome ?? '')
-  const [inizio, setInizio] = useState(album.dataInizio ?? '')
-  const [fine, setFine] = useState(album.dataFine ?? '')
   const [valuta, setValuta] = useState(album.valuta ?? 'EUR')
   const [cambio, setCambio] = useState(album.cambio ? String(album.cambio).replace('.', ',') : '')
   const [budget, setBudget] = useState(album.budget ? (album.budget / 100).toFixed(2).replace('.', ',') : '')
@@ -158,10 +178,9 @@ function AlbumForm({ album, onClose }) {
     const b = budget.trim() ? parseEuro(budget) : undefined
     if (!nome.trim()) return setErrore('Scrivi un nome per l\'album.')
     if (b !== undefined && !(b > 0)) return setErrore('Il budget deve essere maggiore di zero (o lascialo vuoto).')
-    if (inizio && fine && fine < inizio) return setErrore('La data di fine è prima di quella di inizio.')
     const cb = parseFloat(cambio.replace(',', '.'))
     if (valuta !== 'EUR' && !(cb > 0)) return setErrore(`Inserisci il cambio: quanti euro vale 1 ${valuta}.`)
-    const dati = { nome: nome.trim(), dataInizio: inizio || undefined, dataFine: fine || undefined, budget: b, valuta: valuta !== 'EUR' ? valuta : undefined, cambio: valuta !== 'EUR' ? cb : undefined }
+    const dati = { nome: nome.trim(), chiuso: album.chiuso, budget: b, valuta: valuta !== 'EUR' ? valuta : undefined, cambio: valuta !== 'EUR' ? cb : undefined }
     await (modifica ? db.album.put({ ...dati, id: album.id }) : db.album.add(dati))
     onClose()
   }
@@ -184,11 +203,7 @@ function AlbumForm({ album, onClose }) {
         <label className="campo">Nome
           <input autoFocus value={nome} onChange={(e) => { setNome(e.target.value); setErrore('') }} placeholder="Es. Vacanza Spagna 2026" />
         </label>
-        <div className="griglia2">
-          <label className="campo">Dal<input type="date" value={inizio} onChange={(e) => setInizio(e.target.value)} /></label>
-          <label className="campo">Al<input type="date" value={fine} onChange={(e) => setFine(e.target.value)} /></label>
-        </div>
-        <label className="campo">Budget in € (facoltativo)
+                <label className="campo">Budget in € (facoltativo)
           <input inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^\d.,]/g, ''))} placeholder="Es. 800" />
         </label>
         <label className="campo">Valuta del viaggio
